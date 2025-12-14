@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBS - Billing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="sidebar">
+    <h2>SIBS</h2>
+    <nav>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="billing.html" class="active">Billing</a>
+      <a href="invoices.html">Invoices</a>
+      <a href="products.html">Products</a>
+    </nav>
+  </div>
+
+  <div class="main">
+    <h1>Billing Module</h1>
+
+    <div class="billing-container">
+      <div class="cart-section">
+        <div class="search-container">
+          <input type="text" id="productSearch" placeholder="Search Products By Name or Barcode" onkeyup="searchAndAddProduct(event)">
+          <span class="search-icon">🔍</span>
+        </div>
+
+        <div id="productResults" style="margin-bottom: 20px;"></div>
+
+        <div class="cart-header">
+          <h3>
+            🛒 Cart Items
+            <span class="cart-count" id="cartCount">0 Item(s)</span>
+          </h3>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Item</th>
+                <th>Qty.</th>
+                <th>Price</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cartTable">
+              <tr>
+                <td colspan="5" class="empty-state">
+                  <div class="empty-state-icon">🛒</div>
+                  <p>Your cart is empty. Search and add products!</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cart-total">
+          <label>Total :</label>
+          <input type="text" id="cartTotalDisplay" value="₹0.00" readonly>
+        </div>
+      </div>
+
+      <div class="summary-section">
+        <div class="summary-header">Summary</div>
+        
+        <div class="form-group">
+          <label>Customer Name</label>
+          <input type="text" id="customerName" placeholder="Enter customer name">
+        </div>
+
+        <div class="form-group">
+          <label>Subtotal :</label>
+          <input type="text" id="subtotal" value="₹0.00" readonly>
+        </div>
+
+        <div class="form-group">
+          <label>Discount :</label>
+          <input type="number" id="discount" value="0" min="0" max="100" step="0.01" oninput="calculateTotal()">%
+        </div>
+
+        <div class="form-group">
+          <label>Total Amount :</label>
+          <input type="text" id="totalAmount" value="₹0.00" readonly style="font-size: 20px; font-weight: bold; color: #6b46c1;">
+        </div>
+
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="paymentMethod" style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 16px;">
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="UPI">UPI</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div class="summary-actions">
+          <button class="btn btn-green" onclick="generateInvoice()">Generate Invoice</button>
+          <button class="btn btn-red" onclick="clearCart()">Clear Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let productSearchResults = [];
+
+    function searchAndAddProduct(event) {
+      const query = event.target.value;
+      const resultsDiv = document.getElementById('productResults');
+      
+      if (query.length < 2) {
+        resultsDiv.innerHTML = '';
+        productSearchResults = [];
+        return;
+      }
+
+      const products = app.searchProducts(query);
+      productSearchResults = products;
+
+      if (products.length === 0) {
+        resultsDiv.innerHTML = '<p style="padding: 10px; color: #999;">No products found</p>';
+        return;
+      }
+
+      resultsDiv.innerHTML = `
+        <div style="background: white; border-radius: 8px; padding: 10px; max-height: 200px; overflow-y: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          ${products.map((product, index) => `
+            <div onclick="addProductToCart(${product.id})" 
+                 style="padding: 10px; cursor: pointer; border-bottom: 1px solid #e5e7eb; transition: background 0.2s;"
+                 onmouseover="this.style.background='#f3f4f6'" 
+                 onmouseout="this.style.background='white'">
+              <strong>${product.name}</strong> - ${product.category} - ₹${product.sellingPrice.toFixed(2)} (Stock: ${product.stock} ${product.unit})
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addProductToCart(productId) {
+      const quantity = prompt('Enter quantity:', '1');
+      if (quantity && parseInt(quantity) > 0) {
+        if (app.addToCart(productId, parseInt(quantity))) {
+          document.getElementById('productSearch').value = '';
+          document.getElementById('productResults').innerHTML = '';
+          loadCart();
+        }
+      }
+    }
+
+    function loadCart() {
+      const cart = app.getCart();
+      const tableBody = document.getElementById('cartTable');
+      const cartCount = document.getElementById('cartCount');
+      const subtotal = document.getElementById('subtotal');
+      const totalAmount = document.getElementById('totalAmount');
+      const cartTotalDisplay = document.getElementById('cartTotalDisplay');
+
+      cartCount.textContent = `${cart.length} Item(s)`;
+
+      if (cart.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              <div class="empty-state-icon">🛒</div>
+              <p>Your cart is empty. Search and add products!</p>
+            </td>
+          </tr>
+        `;
+        subtotal.value = '₹0.00';
+        totalAmount.value = '₹0.00';
+        cartTotalDisplay.value = '₹0.00';
+        return;
+      }
+
+      tableBody.innerHTML = cart.map((item, index) => {
+        const itemTotal = item.price * item.quantity;
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${item.name}</td>
+            <td>
+              <div class="qty-controls">
+                <button class="qty-btn" onclick="updateQuantity(${item.productId}, ${item.quantity - 1})">-</button>
+                <input type="number" class="qty-input" value="${item.quantity}" 
+                       onchange="updateQuantity(${item.productId}, parseInt(this.value))" min="1">
+                <button class="qty-btn" onclick="updateQuantity(${item.productId}, ${item.quantity + 1})">+</button>
+              </div>
+            </td>
+            <td>₹${itemTotal.toFixed(2)}</td>
+            <td>
+              <button class="btn-icon delete" onclick="removeFromCart(${item.productId})" title="Remove">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      calculateTotal();
+    }
+
+    function updateQuantity(productId, newQuantity) {
+      if (newQuantity < 1) {
+        removeFromCart(productId);
+        return;
+      }
+      if (app.updateCartItem(productId, newQuantity)) {
+        loadCart();
+      }
+    }
+
+    function removeFromCart(productId) {
+      app.removeFromCart(productId);
+      loadCart();
+    }
+
+    function calculateTotal() {
+      const subtotal = app.getCartTotal();
+      const discount = parseFloat(document.getElementById('discount').value) || 0;
+      const discountAmount = (subtotal * discount) / 100;
+      const total = subtotal - discountAmount;
+
+      document.getElementById('subtotal').value = `₹${subtotal.toFixed(2)}`;
+      document.getElementById('totalAmount').value = `₹${total.toFixed(2)}`;
+      document.getElementById('cartTotalDisplay').value = `₹${total.toFixed(2)}`;
+    }
+
+    function clearCart() {
+      if (confirm('Are you sure you want to clear the cart?')) {
+        app.clearCart();
+        loadCart();
+      }
+    }
+
+    function generateInvoice() {
+      const cart = app.getCart();
+      if (cart.length === 0) {
+        alert('Cart is empty!');
+        return;
+      }
+
+      const customerName = document.getElementById('customerName').value || 'Walk-in Customer';
+      const discount = parseFloat(document.getElementById('discount').value) || 0;
+      const paymentMethod = document.getElementById('paymentMethod').value;
+
+      const invoice = app.generateInvoice(customerName, discount, paymentMethod);
+      
+      if (invoice) {
+        alert(`Invoice generated successfully!\nInvoice Number: ${invoice.invoiceNumber}\nTotal: ₹${invoice.total.toFixed(2)}`);
+        
+        // Reset form
+        document.getElementById('customerName').value = '';
+        document.getElementById('discount').value = '0';
+        document.getElementById('paymentMethod').value = 'Cash';
+        loadCart();
+        
+        // Optionally redirect to invoices page
+        if (confirm('View invoices?')) {
+          window.location.href = 'invoices.html';
+        }
+      }
+    }
+
+    // Load cart on page load
+    loadCart();
+  </script>
+</body>
+</html>
+

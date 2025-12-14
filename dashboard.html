@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBS - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="sidebar">
+    <h2>SIBS</h2>
+    <nav>
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="billing.html">Billing</a>
+      <a href="invoices.html">Invoices</a>
+      <a href="products.html">Products</a>
+    </nav>
+  </div>
+
+  <div class="main">
+    <h1>Dashboard</h1>
+
+    <div class="dashboard-grid">
+      <div class="stat-card">
+        <div class="icon">📦</div>
+        <h3>Total Products</h3>
+        <div class="value" id="totalProducts">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon">📁</div>
+        <h3>Categories</h3>
+        <div class="value" id="categories">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon">📈</div>
+        <h3>Today's Sales</h3>
+        <div class="value" id="todaySales">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon">🔔</div>
+        <h3>Low Stock Items</h3>
+        <div class="value" id="lowStock">0</div>
+      </div>
+    </div>
+
+    <div class="action-cards">
+      <div class="action-card orange" onclick="window.location.href='products.html'">
+        <h2>Products & Inventory Management</h2>
+        <p>Add, Edit, or Delete Products ---></p>
+      </div>
+      <div class="action-card green" onclick="window.location.href='billing.html'">
+        <h2>Start Billing</h2>
+        <p>Add, Edit, or Delete Products ---></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Load dashboard stats
+    function loadDashboard() {
+      const stats = app.getStats();
+      document.getElementById('totalProducts').textContent = stats.totalProducts;
+      document.getElementById('categories').textContent = stats.categories;
+      document.getElementById('todaySales').textContent = `₹${stats.todaySales.toFixed(2)}`;
+      document.getElementById('lowStock').textContent = stats.lowStockItems;
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
+
